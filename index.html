@@ -1,1 +1,587 @@
-<h1>Hello NYPO</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BoardPulse — Board Examination Countdown &amp; Prep Planner</title>
+
+  <!-- Inter Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-[#f8fafc] text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Sticky Top Navigation -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
+            <i data-lucide="activity" class="w-5 h-5"></i>
+          </div>
+          <div class="leading-tight">
+            <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 block">BoardPulse</span>
+            <span class="hidden sm:block text-[11px] font-medium text-slate-500">Board Exam Countdown &amp; Prep</span>
+          </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <!-- Board Preset Switcher -->
+          <div class="relative">
+            <label for="preset-switcher" class="sr-only">Board Preset</label>
+            <select
+              id="preset-switcher"
+              class="appearance-none bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition cursor-pointer max-w-[145px] sm:max-w-none truncate"
+            >
+              <option value="cbse_12_sci">CBSE Class 12 Science</option>
+              <option value="cbse_12_com">CBSE Class 12 Commerce</option>
+              <option value="cbse_10">CBSE Class 10</option>
+              <option value="blank">Start Blank</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+          </div>
+
+          <!-- Streak Badge -->
+          <button
+            id="nav-streak-btn"
+            type="button"
+            title="View your study streak"
+            class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition"
+          >
+            <span>🔥</span>
+            <span id="nav-streak-text">0-day streak</span>
+          </button>
+
+          <!-- Reminders / Notification Bell -->
+          <button
+            id="reminders-btn"
+            type="button"
+            aria-label="Open reminders"
+            class="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-indigo-600 transition"
+          >
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span
+              id="reminders-badge"
+              class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white"
+            >0</span>
+          </button>
+
+          <!-- Export .ics Button -->
+          <button
+            id="export-ics-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-200 transition shrink-0"
+          >
+            <i data-lucide="calendar-arrow-down" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Export .ics</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabbed Navigation (Horizontally scrollable on mobile) -->
+      <nav aria-label="Main views" class="flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px pt-1">
+        <button
+          type="button"
+          data-tab="overview"
+          class="tab-btn active-tab shrink-0 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition"
+        >
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Today &amp; Overview</span>
+        </button>
+        <button
+          type="button"
+          data-tab="exams"
+          class="tab-btn shrink-0 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition"
+        >
+          <i data-lucide="timer" class="w-4 h-4"></i>
+          <span>Exams &amp; Countdown</span>
+        </button>
+        <button
+          type="button"
+          data-tab="prep"
+          class="tab-btn shrink-0 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition"
+        >
+          <i data-lucide="book-open-check" class="w-4 h-4"></i>
+          <span>Prep &amp; Chapters</span>
+        </button>
+        <button
+          type="button"
+          data-tab="dates"
+          class="tab-btn shrink-0 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition"
+        >
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          <span>Important Dates</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: TODAY & OVERVIEW ==================== -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <!-- Hero Countdown Banner -->
+      <div id="hero-overview"></div>
+
+      <!-- Smart Warnings -->
+      <div id="warnings-overview" class="space-y-2.5"></div>
+
+      <!-- Summary Row: Readiness KPI, Pace Insight, Study Streak -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Overall Readiness Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Overall Readiness</span>
+            <span id="overview-readiness-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">--</span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="overview-readiness-score" class="text-3xl font-extrabold text-slate-900">0%</span>
+            <span id="overview-chapters-fraction" class="text-xs font-medium text-slate-500">0/0 chapters done</span>
+          </div>
+          <div class="mt-3 w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div id="overview-readiness-bar" class="h-full rounded-full bg-indigo-600 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Pace Insight Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pace Insight</span>
+            <i data-lucide="gauge" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <div id="pace-insight-content" class="mt-2">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Study Streak & 7-Day Tracker Card -->
+        <div id="streak-card" class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Study Streak</span>
+            <span id="card-streak-badge" class="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/70">🔥 0 days</span>
+          </div>
+          <p id="streak-subtext" class="text-xs text-slate-500 mt-1.5">Complete a chapter today to build momentum.</p>
+          <div id="seven-day-tracker" class="mt-3 grid grid-cols-7 gap-1.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Column Workspace: Today's Study Plan + Analytics Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Today's Study Plan -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i>
+                <span>Today's Smart Study Plan</span>
+              </h2>
+              <p id="today-date-label" class="text-xs text-slate-500 mt-0.5">Auto-prioritized from overdue targets &amp; nearest exams</p>
+            </div>
+            <button
+              type="button"
+              data-jump-tab="prep"
+              class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1"
+            >
+              <span>All Chapters</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="today-plan-list" class="space-y-3">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Subject Readiness & Completion Chart -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Subject Progress</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Completion % vs. Readiness Score</p>
+            </div>
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-slate-400"></i>
+          </div>
+          <div id="chart-wrapper" class="relative h-72 w-full">
+            <canvas id="progress-chart"></canvas>
+          </div>
+          <div id="chart-empty-state" class="hidden py-12 text-center text-sm text-slate-500">
+            Add an exam and chapters to visualize your readiness breakdown.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EXAMS & COUNTDOWN ==================== -->
+    <section id="tab-exams" class="tab-panel hidden space-y-6">
+      <!-- Hero Countdown Banner -->
+      <div id="hero-exams"></div>
+
+      <!-- Smart Warnings -->
+      <div id="warnings-exams" class="space-y-2.5"></div>
+
+      <!-- Section Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">Exam Schedule &amp; Live Countdowns</h1>
+          <p class="text-sm text-slate-500">Track every paper, monitor tight gaps, and sync directly with Google Calendar.</p>
+        </div>
+        <button
+          id="open-add-exam-btn"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Exam</span>
+        </button>
+      </div>
+
+      <!-- Exams Grid -->
+      <div id="exams-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PREP & CHAPTERS ==================== -->
+    <section id="tab-prep" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">Preparation Timeline &amp; Syllabus Tracker</h1>
+          <p id="prep-summary-subtitle" class="text-sm text-slate-500">Check off chapters, spot overdue topics, or auto-rebalance deadlines.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="toggle-all-subjects-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition"
+          >
+            <i data-lucide="chevrons-up-down" class="w-4 h-4"></i>
+            <span>Collapse All</span>
+          </button>
+          <button
+            type="button"
+            data-open-exam-modal
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-200 transition"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Subject</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subjects Accordion Container -->
+      <div id="prep-subjects-list" class="space-y-4">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: IMPORTANT DATES ==================== -->
+    <section id="tab-dates" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">Important Dates &amp; Milestones</h1>
+          <p class="text-sm text-slate-500">Pre-boards, practicals, admit cards, and result day in one chronological timeline.</p>
+        </div>
+        <button
+          id="open-add-date-btn"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Important Date</span>
+        </button>
+      </div>
+
+      <!-- Category Filter Chips -->
+      <div id="date-filter-chips" class="flex flex-wrap items-center gap-2">
+        <!-- Dynamically populated -->
+      </div>
+
+      <!-- Chronological Timeline -->
+      <div id="important-dates-list" class="space-y-3">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200/80 bg-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span>BoardPulse • Built by Yateesh Chandra Sai Panguluri for NYPO 2026 (Stored privately in localStorage).</span>
+      <button id="clear-all-data-btn" type="button" class="text-slate-500 hover:text-rose-600 font-medium transition">
+        Reset / Clear All Data
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: ADD / EDIT EXAM ==================== -->
+  <div id="exam-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden modal-enter">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="exam-modal-title" class="text-lg font-bold text-slate-900">Add Exam</h3>
+        <button type="button" data-close-modal="exam-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="exam-form" class="p-6 space-y-4">
+        <input type="hidden" id="exam-id-input" />
+        <div>
+          <label for="exam-subject-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Subject Name *</label>
+          <input
+            id="exam-subject-input"
+            type="text"
+            required
+            placeholder="e.g., Physics"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="exam-date-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Exam Date *</label>
+            <input
+              id="exam-date-input"
+              type="date"
+              required
+              class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label for="exam-time-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Start Time</label>
+            <input
+              id="exam-time-input"
+              type="time"
+              value="10:30"
+              class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="exam-notes-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Exam Code / Notes (Optional)</label>
+          <input
+            id="exam-notes-input"
+            type="text"
+            placeholder="e.g., Code 042 • Theory 70 marks"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+          />
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            data-close-modal="exam-modal"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition"
+          >
+            Save Exam
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD IMPORTANT DATE ==================== -->
+  <div id="date-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden modal-enter">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-900">Add Important Date</h3>
+        <button type="button" data-close-modal="date-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="date-form" class="p-6 space-y-4">
+        <div>
+          <label for="date-title-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Title *</label>
+          <input
+            id="date-title-input"
+            type="text"
+            required
+            placeholder="e.g., Physics Practical Examination"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+          />
+        </div>
+        <div>
+          <label for="date-category-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Category *</label>
+          <select
+            id="date-category-input"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+          >
+            <option value="Pre-Boards">Pre-Boards</option>
+            <option value="Practicals">Practicals</option>
+            <option value="Admit Card">Admit Card</option>
+            <option value="Result Day">Result Day</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="date-date-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Date *</label>
+            <input
+              id="date-date-input"
+              type="date"
+              required
+              class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label for="date-time-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Time (Optional)</label>
+            <input
+              id="date-time-input"
+              type="time"
+              class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="date-notes-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Notes (Optional)</label>
+          <input
+            id="date-notes-input"
+            type="text"
+            placeholder="e.g., Carry lab manual &amp; school ID card"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+          />
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            data-close-modal="date-modal"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition"
+          >
+            Add Date
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMATION ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6 modal-enter">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
+          <p id="confirm-modal-message" class="text-sm text-slate-600 mt-1">Are you sure you want to continue?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 mt-6">
+        <button
+          id="confirm-cancel-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirm-ok-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition"
+        >
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DRAWER: REMINDERS & NOTIFICATIONS ==================== -->
+  <div id="reminders-drawer" class="fixed inset-0 z-50 hidden">
+    <div id="reminders-backdrop" class="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col drawer-enter">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-indigo-600"></i>
+            <span>Reminders &amp; Next 14 Days</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">Upcoming milestones, exams &amp; chapter targets</p>
+        </div>
+        <button id="close-reminders-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Notification Controls -->
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200/80 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="enable-notif-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
+          >
+            <i data-lucide="bell-plus" class="w-3.5 h-3.5"></i>
+            <span>Enable Browser Notifications</span>
+          </button>
+          <button
+            id="test-notif-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold transition"
+          >
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>Test Reminder</span>
+          </button>
+        </div>
+        <p id="notif-status-text" class="text-xs text-slate-500"></p>
+      </div>
+
+      <!-- Upcoming Items List -->
+      <div id="reminders-list" class="flex-1 overflow-y-auto p-6 space-y-3">
+        <!-- Dynamically populated -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- App Logic -->
+  <script src="./script.js"></script>
+</body>
+</html>
